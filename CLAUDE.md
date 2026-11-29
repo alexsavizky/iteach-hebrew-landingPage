@@ -11,7 +11,7 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
 ## Files
 - `index.html`: the whole page (HTML + CSS + JS, no build step, no libraries).
 - `iteach-logo.png`, `pincus-logo.png`: logos used in the header.
-- `tools/make_credentials.py`: builds the encrypted login data (see below).
+- `tools/apps-script/Code.gs` + `SETUP.md`: Google Apps Script bound to the private logins sheet (lookup endpoint + welcome emails).
 
 ## What the page does
 1. Header with both logos, "ברוכים הבאים!" + "Welcome to iTeach Hebrew".
@@ -20,21 +20,18 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
    - `student`: https://app.iteach.co.il/
    - `whatsapp`: https://chat.whatsapp.com/F5FZLGxpFirBGIkmxbw8tY (human support group)
    - `helpdesk`: **still empty**, waiting for the NotebookLM AI help desk link. An empty link shows "Link coming soon".
-3. **"Find your login details"**: a teacher enters an ID + passkey and sees their username and password (with Show/Copy buttons).
+3. **"Find your login details"**: a teacher enters their email + last name and sees their teacher-portal username, student-app username and password (with Show/Copy buttons). Offline demo: `demo@iteach.co.il` / `demo`.
 4. Footer: "Questions? WhatsApp: [+972-XX-XXX-XXXX]", a placeholder still waiting for the support number.
 
-## Login lookup: how it works
-- Passwords are never stored readable. Each login is encrypted with that teacher's own passkey:
-  - record key = SHA-256 of `"iteach-id:" + lowercase(trimmed ID)`
-  - encryption key = PBKDF2-SHA256(passkey, salt `"iteach-salt:" + lowercase ID`, 250,000 iterations) → AES-256-GCM
-- The encrypted records sit inline in `index.html` as `const LOGINS = {...}`. The publishing tool refused a separate file named `credentials.json`, so the data was moved into the page.
-- Currently holds **one demo record only**: ID `DEMO`, passkey `TRY-IT-2026` (example login, not real).
-- To load the real teachers:
-  1. Make a CSV with columns `id,passkey,username,password` (never commit it; `.gitignore` blocks `*.csv`).
-  2. `python3 tools/make_credentials.py teachers.csv logins.json` (needs `pip install cryptography`).
-  3. Replace the JSON after `const LOGINS = ` in `index.html` with the contents of `logins.json`, commit, push.
-- Use random passkeys of 8+ characters (e.g. `K7-QP2-XM`). Short passkeys can be guessed offline because the page is public.
-- If passwords must never reach the browser at all, the agreed alternative is a private Google Sheet + Google Apps Script endpoint that returns one login after checking ID + passkey (not built).
+## Logins: how it works
+- Source of truth: private Google Sheet **"iTeach Hebrew – Teacher Logins (PRIVATE)"** in Alex's work Drive (owner only). One row per teacher: School, Country, First name, Last name, Teacher email, Student portal username, Password, Notes, Email sent.
+- Built from the organizer's list `JEDAI_Participants_Email_Contacts_25.11.26.xlsx` (19 teachers, 15 schools). Never commit that file or any export of the sheet.
+- **Teacher portal username = the teacher's real email.** The system needs unique emails, so the **student portal username is a made-up address** `<firstname>.student@iteach.co.il`. Same password for both (`Word-1234` style, no 0/1).
+- The system has **no "change password"** yet, so passwords are set by us and can't be changed by teachers.
+- Lookup: the page POSTs `{email, last}` to the Apps Script web app (`LOOKUP_URL` in `index.html`). The script matches the email exactly and the last name loosely (case, accents, hyphens; any part of a two-part last name), and locks an email for 15 min after 8 wrong tries. Empty `LOOKUP_URL` → page says the lookup isn't switched on yet.
+- Known risk, accepted for the seminar: someone who knows a colleague's email + last name can see their login. Before real student data goes in, the system needs a change-password feature.
+- Welcome emails: sent from the sheet's **iTeach** menu (test to me / schedule / send now), from Alex's account via MailApp. Setup: `tools/apps-script/SETUP.md`.
+- The old encrypted-in-page approach (make_credentials.py, `LOGINS`) was removed; it's in git history.
 
 ## Related
 - A5 printed welcome card (Claude Design artifact "iTeach Hebrew – Teacher Welcome Card (A5)"): QR → https://iteach.co.il/hebrew-help/, footer "iTeach - Pincus onboard seminar".
@@ -42,4 +39,7 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
 ## Open items
 - [ ] NotebookLM help desk link → `LINKS.helpdesk`
 - [ ] Support WhatsApp number → page footer (or remove the line)
-- [ ] Real teacher logins (CSV) → encrypted `LOGINS`
+- [ ] Create the 19 teacher + 19 student accounts in the iTeach system from the sheet
+- [ ] Fix the 3 rows flagged in the sheet's Notes column: 1 missing email, 2 names to confirm
+- [ ] Paste Apps Script into the sheet, deploy web app, put URL in `LOOKUP_URL`
+- [ ] Send test email, then schedule the welcome emails
