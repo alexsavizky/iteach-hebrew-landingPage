@@ -21,7 +21,7 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
    - `whatsapp`: https://chat.whatsapp.com/F5FZLGxpFirBGIkmxbw8tY (human support group)
    - `helpdesk`: **still empty**, waiting for the NotebookLM AI help desk link. An empty link shows "Link coming soon".
 3. **"Find your login details"**: a teacher enters their email + last name and sees their teacher-portal username, student-app username and password (with Show/Copy buttons). Offline demo: `demo@iteach.co.il` / `demo`.
-4. Footer: "Questions? WhatsApp: [+972-XX-XXX-XXXX]", a placeholder still waiting for the support number.
+4. No footer (the WhatsApp-number placeholder was removed; support is the WhatsApp group card).
 
 ## Logins: how it works
 - Source of truth: private Google Sheet **"iTeach Hebrew – Teacher Logins (PRIVATE)"** in Alex's work Drive (owner only). One row per teacher: School, Country, First name, Last name, Teacher email, Student portal username, Password, Notes, Email sent.
@@ -38,7 +38,6 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
 
 ## Open items
 - [ ] NotebookLM help desk link → `LINKS.helpdesk`
-- [ ] Support WhatsApp number → page footer (or remove the line)
 - [ ] Create the 19 teacher + 19 student accounts in the iTeach system from the sheet
 - [ ] Fix the 3 rows flagged in the sheet's Notes column: 1 missing email, 2 names to confirm
 - [x] Apps Script deployed as web app; URL is in `LOOKUP_URL` (redeploy as "New version" on the same deployment to keep the URL)
