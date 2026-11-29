@@ -17,7 +17,7 @@
 const CONFIG = {
   teacherPortal: 'https://teacher.iteach.co.il/',
   studentPortal: 'https://app.iteach.co.il/',
-  landingPage:   'https://iteach.co.il/hebrew-help/',
+  landingPage:   'https://hebrew-help.iteach.co.il/',
   whatsappGroup: 'https://chat.whatsapp.com/F5FZLGxpFirBGIkmxbw8tY',
   senderName:    'iTeach Hebrew Team',
   subject:       'Your iTeach Hebrew logins',

@@ -3,7 +3,7 @@
 Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onboard seminar** (iTeach Hebrew-learning product launch, with the Pincus Fund for Jewish Education). Owner: Alex Savizky (iTeach).
 
 ## Where it lives
-- **Public URL (printed on the A5 card / QR):** https://iteach.co.il/hebrew-help/ (set up by Zionet DevOps, serves this page)
+- **Public URL:** https://hebrew-help.iteach.co.il/ (set up by Zionet DevOps, serves this page). The old https://iteach.co.il/hebrew-help/ returns 404.
 - GitHub Pages URL: https://alexsavizky.github.io/iteach-hebrew-landingPage/
 - Repo: https://github.com/alexsavizky/iteach-hebrew-landingPage. GitHub Pages deploys from `main`, folder `/` (root). Every push to `main` goes live in ~1–2 min.
 - `.nojekyll` makes Pages serve the files as they are.
@@ -34,7 +34,7 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
 - The old encrypted-in-page approach (make_credentials.py, `LOGINS`) was removed; it's in git history.
 
 ## Related
-- A5 printed welcome card (Claude Design artifact "iTeach Hebrew – Teacher Welcome Card (A5)"): QR → https://iteach.co.il/hebrew-help/, footer "iTeach - Pincus onboard seminar".
+- A5 printed welcome card (Claude Design artifact "iTeach Hebrew – Teacher Welcome Card (A5)"): QR → https://iteach.co.il/hebrew-help/ (OLD address, now 404: the card needs the new URL), footer "iTeach - Pincus onboard seminar".
 
 ## Open items
 - [ ] NotebookLM help desk link → `LINKS.helpdesk`
