@@ -41,5 +41,5 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
 - [ ] Support WhatsApp number → page footer (or remove the line)
 - [ ] Create the 19 teacher + 19 student accounts in the iTeach system from the sheet
 - [ ] Fix the 3 rows flagged in the sheet's Notes column: 1 missing email, 2 names to confirm
-- [ ] Paste Apps Script into the sheet, deploy web app, put URL in `LOOKUP_URL`
+- [x] Apps Script deployed as web app; URL is in `LOOKUP_URL` (redeploy as "New version" on the same deployment to keep the URL)
 - [ ] Send test email, then schedule the welcome emails

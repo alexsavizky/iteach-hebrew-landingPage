@@ -158,7 +158,7 @@ document.querySelectorAll('[data-link]').forEach(a => {
 
 // ---- Login lookup: asks the private Google Sheet (Apps Script web app, see tools/apps-script) ----
 // Paste the web app URL (ends in /exec) here after deploying the script.
-const LOOKUP_URL = "";
+const LOOKUP_URL = "https://script.google.com/macros/s/AKfycbyyCV8ovNyYlFxbtpe_bz-vFcsm563bW0qYq2whdohSRPObZ2YdkSAZNvCawOi_4cDvQQ/exec";
 
 async function findLogin(email, last){
   const e = email.trim().toLowerCase();
