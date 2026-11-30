@@ -19,7 +19,7 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
    - `teacher`: https://teacher.iteach.co.il/
    - `student`: https://app.iteach.co.il/
    - `whatsapp`: https://chat.whatsapp.com/F5FZLGxpFirBGIkmxbw8tY (human support group)
-   - `helpdesk`: **still empty**, waiting for the NotebookLM AI help desk link. An empty link shows "Link coming soon".
+   - `helpdesk`: https://notebook.google.com/notebook/f5286049-7962-40a2-b525-aea956b7cb8c/preview (NotebookLM AI help desk; needs a Google sign-in).
 3. **"Find your login details"**: a teacher enters their email + last name and sees their teacher-portal username, student-app username and password (with Show/Copy buttons). Offline demo: `demo@iteach.co.il` / `demo`.
 4. No footer (the WhatsApp-number placeholder was removed; support is the WhatsApp group card).
 
@@ -37,7 +37,6 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
 - A5 printed welcome card (Claude Design artifact "iTeach Hebrew – Teacher Welcome Card (A5)"): QR → https://iteach.co.il/hebrew-help/ (OLD address, now 404: the card needs the new URL), footer "iTeach - Pincus onboard seminar".
 
 ## Open items
-- [ ] NotebookLM help desk link → `LINKS.helpdesk`
 - [ ] Create the 19 teacher + 19 student accounts in the iTeach system from the sheet
 - [ ] Fix the 3 rows flagged in the sheet's Notes column: 1 missing email, 2 names to confirm
 - [x] Apps Script deployed as web app; URL is in `LOOKUP_URL` (redeploy as "New version" on the same deployment to keep the URL)

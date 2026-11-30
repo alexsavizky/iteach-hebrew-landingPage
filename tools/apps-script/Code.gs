@@ -147,16 +147,17 @@ function emailHtml_(t, logoSrc) {
   const p = (html) => '<p style="margin:0 0 16px;' + font + 'font-size:16px;line-height:1.6;color:' + INK + '">' + html + '</p>';
   const button = (href, label, bg) =>
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' +
-    '<td style="border-radius:8px;background:' + (bg || BLUE) + '">' +
+    '<td bgcolor="' + (bg || BLUE) + '" style="border-radius:8px;background-color:' + (bg || BLUE) + '">' +
     '<a href="' + href + '" target="_blank" style="display:inline-block;padding:11px 22px;' + font +
-    'font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px">' + label + '</a>' +
+    'font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;background-color:' + (bg || BLUE) +
+    ';border:1px solid ' + (bg || BLUE) + '"><span style="color:#ffffff">' + label + '</span></a>' +
     '</td></tr></table>';
   const field = (label, value) =>
     '<tr><td style="padding:4px 0;' + font + 'font-size:13px;color:' + MUTED + ';width:96px;vertical-align:top">' + label + '</td>' +
     '<td style="padding:4px 0;' + font + 'font-size:16px;font-weight:700;color:' + INK + ';word-break:break-all">' + value + '</td></tr>';
   const card = (icon, title, link, user, label) =>
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ' + LINE +
-    ';border-radius:12px;background:#ffffff;margin:0 0 14px"><tr><td style="padding:18px 20px">' +
+    ';border-radius:12px;background-color:#ffffff;margin:0 0 14px" bgcolor="#ffffff"><tr><td style="padding:18px 20px">' +
     '<div style="' + font + 'font-size:18px;font-weight:800;color:' + INK + ';margin:0 0 10px">' + icon + '&nbsp; ' + title + '</div>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px">' +
     field('Link', '<a href="' + link + '" target="_blank" style="color:' + BLUE + ';font-weight:700;text-decoration:none">' + esc_(link.replace(/^https:\/\//, '').replace(/\/$/, '')) + '</a>') +
@@ -166,13 +167,13 @@ function emailHtml_(t, logoSrc) {
 
   return '' +
   '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
-  '<body style="margin:0;padding:0;background:' + SOFT + '">' +
-  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' + SOFT + '"><tr><td align="center" style="padding:28px 12px">' +
-  '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid ' + LINE + '">' +
+  '<body style="margin:0;padding:0;background-color:' + SOFT + '">' +
+  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="' + SOFT + '" style="background-color:' + SOFT + '"><tr><td align="center" style="padding:28px 12px">' +
+  '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid ' + LINE + '">' +
 
   // header: logo + coloured band
   '<tr><td align="center" style="padding:28px 24px 18px"><img src="' + logoSrc + '" width="190" alt="iTeach" style="display:block;width:190px;max-width:60%;height:auto;border:0"></td></tr>' +
-  '<tr><td style="height:4px;line-height:4px;font-size:0;background:' + BLUE + '">&nbsp;</td></tr>' +
+  '<tr><td bgcolor="' + BLUE + '" style="height:4px;line-height:4px;font-size:0;background-color:' + BLUE + '">&nbsp;</td></tr>' +
 
   // greeting
   '<tr><td style="padding:30px 32px 6px">' +
@@ -184,8 +185,8 @@ function emailHtml_(t, logoSrc) {
 
   // teacher hub / WhatsApp call-out
   '<tr><td style="padding:0 32px 8px">' +
-  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#E4F0F9;border-radius:12px"><tr><td style="padding:18px 20px">' +
-  '<div style="' + font + 'font-size:16px;line-height:1.55;color:' + INK + ';margin:0 0 12px"><b>First step:</b> open the iTeach Hebrew Teacher Hub and click to join the <b>WhatsApp Support Group</b> for the online training.</div>' +
+  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E4F0F9" style="background-color:#E4F0F9;border-radius:12px;border:1px solid #BCD7EC"><tr><td bgcolor="#E4F0F9" style="padding:18px 20px;background-color:#E4F0F9;border-radius:12px">' +
+  '<div style="' + font + 'font-size:16px;line-height:1.55;color:' + INK + ';margin:0 0 12px"><b>First step:</b> open the <a href="' + CONFIG.landingPage + '" target="_blank" style="color:' + BLUE + ';font-weight:700">iTeach Hebrew Teacher Hub</a> and click to join the <b>WhatsApp Support Group</b> for the online training.</div>' +
   button(CONFIG.landingPage, 'Open the Teacher Hub') +
   '</td></tr></table></td></tr>' +
 
@@ -210,7 +211,7 @@ function emailHtml_(t, logoSrc) {
   '</td></tr>' +
 
   // footer
-  '<tr><td style="padding:16px 32px;background:' + SOFT + ';border-top:1px solid ' + LINE + ';' + font + 'font-size:12px;line-height:1.5;color:' + MUTED + ';text-align:center">' +
+  '<tr><td bgcolor="' + SOFT + '" style="padding:16px 32px;background-color:' + SOFT + ';border-top:1px solid ' + LINE + ';' + font + 'font-size:12px;line-height:1.5;color:' + MUTED + ';text-align:center">' +
   'Your personal login details are in this email, so please keep it and don\'t forward it.<br>' +
   'All links and help in one place: <a href="' + CONFIG.landingPage + '" style="color:' + BLUE + '">hebrew-help.iteach.co.il</a>' +
   '</td></tr>' +
