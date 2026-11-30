@@ -4,12 +4,14 @@
  * Does two things:
  *  1. Login lookup for the landing page: a teacher sends email + last name, gets back
  *     only their own logins. The sheet stays private; passwords never sit in the page.
- *  2. Welcome emails: sends every teacher their logins, now or at a scheduled time,
- *     from the "iTeach" menu that appears in the sheet.
+ *  2. Welcome emails: sends the welcome email (with their logins) to the people ticked in
+ *     the "Send in next batch" column, now or at a scheduled Israel time, from the
+ *     "iTeach" menu that appears in the sheet.
  *
  * The sheet's first tab must have these headers in row 1 (any order):
  *   First name | Last name | Teacher email (teacher portal username) |
  *   Student portal username | Password (both portals) | Email sent
+ * plus "Send in next batch" (checkboxes) for sending; the menu can add it for you.
  *
  * Setup steps are in tools/apps-script/SETUP.md. No passwords live in this file.
  */
@@ -19,10 +21,15 @@ const CONFIG = {
   studentPortal: 'https://app.iteach.co.il/',
   landingPage:   'https://hebrew-help.iteach.co.il/',
   whatsappGroup: 'https://chat.whatsapp.com/F5FZLGxpFirBGIkmxbw8tY',
-  senderName:    'iTeach Hebrew Team',
-  subject:       'Your iTeach Hebrew logins',
-  maxFailedTries: 8,        // per email address…
-  lockMinutes:    15        // …within this many minutes
+  logoUrl:       'https://hebrew-help.iteach.co.il/iteach-logo.png',
+  senderName:    'The iTeach Team',
+  subject:       'Welcome to the JEDAI Online Training – your iTeach logins',
+  // People copied (BCC) on every welcome email, comma-separated. Kept empty in the public repo;
+  // fill it in the copy you paste into the sheet's Apps Script.
+  bcc:           '',
+  timeZone:      'Asia/Jerusalem',  // scheduling is always in Israel time
+  maxFailedTries: 8,                // per email address…
+  lockMinutes:    15                // …within this many minutes
 };
 
 const COL = {
@@ -33,28 +40,43 @@ const COL = {
   pass:    'Password (both portals)',
   sent:    'Email sent'
 };
+const SEND_COL = 'Send in next batch';
 
 /* ---------------------------------------------------------------- sheet helpers */
 
 function readTeachers_() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-  const values = sh.getDataRange().getDisplayValues();
-  const head = values[0].map(h => String(h).trim());
+  const values = sh.getDataRange().getValues();
+  const shown = sh.getDataRange().getDisplayValues();
+  const head = shown[0].map(h => String(h).trim());
   const idx = {};
   for (const k in COL) {
     idx[k] = head.indexOf(COL[k]);
     if (idx[k] < 0) throw new Error('Missing column in sheet: "' + COL[k] + '"');
   }
-  const rows = values.slice(1).map((r, i) => ({
+  const sendIdx = head.indexOf(SEND_COL);
+  const rows = shown.slice(1).map((r, i) => ({
     row:     i + 2,
     first:   String(r[idx.first]).trim(),
     last:    String(r[idx.last]).trim(),
     email:   String(r[idx.email]).trim(),
     student: String(r[idx.student]).trim(),
     pass:    String(r[idx.pass]).trim(),
-    sent:    String(r[idx.sent]).trim()
+    sent:    String(r[idx.sent]).trim(),
+    send:    sendIdx >= 0 && values[i + 1][sendIdx] === true
   })).filter(t => t.first || t.email);
-  return { sheet: sh, sentCol: idx.sent + 1, rows: rows };
+  return { sheet: sh, sentCol: idx.sent + 1, hasSendCol: sendIdx >= 0, rows: rows };
+}
+
+// the people the next send goes to: ticked, not sent yet, and with full details
+function batch_(data) {
+  const go = [], incomplete = [];
+  data.rows.forEach(t => {
+    if (!t.send || t.sent) return;
+    if (!t.email || !t.pass || !t.student) incomplete.push(t.first + ' ' + t.last);
+    else go.push(t);
+  });
+  return { go: go, incomplete: incomplete };
 }
 
 // lower-case, drop accents (á → a), keep letters and digits only
@@ -112,108 +134,220 @@ function json_(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-/* ---------------------------------------------------------------- 2. welcome emails */
+/* ---------------------------------------------------------------- 2. the welcome email */
 
-function onOpen() {
-  SpreadsheetApp.getUi().createMenu('iTeach')
-    .addItem('1. Send a test email to me', 'sendTestEmailToMe')
-    .addItem('2. Schedule welcome emails…', 'scheduleWelcomeEmails')
-    .addItem('Send welcome emails now', 'sendWelcomeEmailsNow')
-    .addItem('Show / cancel scheduled send', 'showSchedule')
-    .addToUi();
+function esc_(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function emailHtml_(t) {
-  const btn = (href, label) =>
-    '<a href="' + href + '" style="display:inline-block;background:#1B6FA8;color:#fff;text-decoration:none;' +
-    'font-weight:700;padding:10px 18px;border-radius:8px">' + label + '</a>';
-  const box = (title, user, link, label) =>
-    '<div style="border:1px solid #D9E0E7;border-radius:12px;padding:16px 18px;margin:0 0 14px">' +
-    '<div style="font-size:17px;font-weight:700;margin-bottom:8px">' + title + '</div>' +
-    '<div style="margin:2px 0">Username: <b style="font-size:16px">' + user + '</b></div>' +
-    '<div style="margin:2px 0 12px">Password: <b style="font-size:16px">' + t.pass + '</b></div>' +
-    btn(link, label) + '</div>';
+// logo: "cid:logo" when it is attached inline, otherwise the public URL
+function emailHtml_(t, logoSrc) {
+  const BLUE = '#1B6FA8', INK = '#16202A', MUTED = '#4D5866', LINE = '#D9E0E7', SOFT = '#F5F8FB';
+  const font = "font-family:Heebo,'Segoe UI',Arial,Helvetica,sans-serif;";
+  const p = (html) => '<p style="margin:0 0 16px;' + font + 'font-size:16px;line-height:1.6;color:' + INK + '">' + html + '</p>';
+  const button = (href, label, bg) =>
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' +
+    '<td style="border-radius:8px;background:' + (bg || BLUE) + '">' +
+    '<a href="' + href + '" target="_blank" style="display:inline-block;padding:11px 22px;' + font +
+    'font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px">' + label + '</a>' +
+    '</td></tr></table>';
+  const field = (label, value) =>
+    '<tr><td style="padding:4px 0;' + font + 'font-size:13px;color:' + MUTED + ';width:96px;vertical-align:top">' + label + '</td>' +
+    '<td style="padding:4px 0;' + font + 'font-size:16px;font-weight:700;color:' + INK + ';word-break:break-all">' + value + '</td></tr>';
+  const card = (icon, title, link, user, label) =>
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ' + LINE +
+    ';border-radius:12px;background:#ffffff;margin:0 0 14px"><tr><td style="padding:18px 20px">' +
+    '<div style="' + font + 'font-size:18px;font-weight:800;color:' + INK + ';margin:0 0 10px">' + icon + '&nbsp; ' + title + '</div>' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px">' +
+    field('Link', '<a href="' + link + '" target="_blank" style="color:' + BLUE + ';font-weight:700;text-decoration:none">' + esc_(link.replace(/^https:\/\//, '').replace(/\/$/, '')) + '</a>') +
+    field('Username', esc_(user)) +
+    field('Password', '<span style="font-family:Consolas,Menlo,monospace;letter-spacing:.5px">' + esc_(t.pass) + '</span>') +
+    '</table>' + button(link, label) + '</td></tr></table>';
+
   return '' +
-    '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#16202A;max-width:560px">' +
-    '<div dir="rtl" style="font-size:26px;font-weight:800;color:#1B6FA8">שלום ' + t.first + '!</div>' +
-    '<p>Welcome to <b>iTeach Hebrew</b>. Here are your personal logins. ' +
-    'Both use the <b>same password</b>.</p>' +
-    box('Teacher portal – your classes and students', t.email, CONFIG.teacherPortal, 'Open the teacher portal') +
-    box('Student app – see what your students see', t.student, CONFIG.studentPortal, 'Open the student app') +
-    '<p style="margin-top:18px">Tip: copy the username and password from this email and paste them in. ' +
-    'Keep this email – you will need these details again.</p>' +
-    '<p>All links and help in one place: <a href="' + CONFIG.landingPage + '">' + CONFIG.landingPage + '</a><br>' +
-    'Questions? Our team is in the <a href="' + CONFIG.whatsappGroup + '">WhatsApp support group</a>.</p>' +
-    '<p>See you soon,<br>' + CONFIG.senderName + '</p></div>';
+  '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+  '<body style="margin:0;padding:0;background:' + SOFT + '">' +
+  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' + SOFT + '"><tr><td align="center" style="padding:28px 12px">' +
+  '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid ' + LINE + '">' +
+
+  // header: logo + coloured band
+  '<tr><td align="center" style="padding:28px 24px 18px"><img src="' + logoSrc + '" width="190" alt="iTeach" style="display:block;width:190px;max-width:60%;height:auto;border:0"></td></tr>' +
+  '<tr><td style="height:4px;line-height:4px;font-size:0;background:' + BLUE + '">&nbsp;</td></tr>' +
+
+  // greeting
+  '<tr><td style="padding:30px 32px 6px">' +
+  '<div dir="rtl" lang="he" style="' + font + 'font-size:30px;font-weight:800;color:' + BLUE + ';text-align:center;line-height:1.2">ברוכים הבאים!</div>' +
+  '<div style="' + font + 'font-size:22px;font-weight:800;color:' + INK + ';text-align:center;line-height:1.3;margin:8px 0 24px">Welcome to the JEDAI Online Training Sessions</div>' +
+  p('Dear ' + esc_(t.first) + ',') +
+  p('We at iTeach are so glad to have you begin the online training with us. As per the invites you received, we will begin training this week on <b>December 2</b>.') +
+  '</td></tr>' +
+
+  // teacher hub / WhatsApp call-out
+  '<tr><td style="padding:0 32px 8px">' +
+  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#E4F0F9;border-radius:12px"><tr><td style="padding:18px 20px">' +
+  '<div style="' + font + 'font-size:16px;line-height:1.55;color:' + INK + ';margin:0 0 12px"><b>First step:</b> open the iTeach Hebrew Teacher Hub and click to join the <b>WhatsApp Support Group</b> for the online training.</div>' +
+  button(CONFIG.landingPage, 'Open the Teacher Hub') +
+  '</td></tr></table></td></tr>' +
+
+  // story
+  '<tr><td style="padding:22px 32px 4px">' +
+  p('Our training group is made up of Hebrew educators from many different communities and schools around the world, all connected through the JEDAI Project and by a shared love of the Hebrew language and its people. A language lives only when it\'s spoken, taught and passed on, and the work you do every day is how Hebrew keeps living. So thank you for being part of this.') +
+  p('Over the nine training modules you\'ll get to know iTeach and the JEDAI tool from both sides of the classroom: as a teacher building and guiding lessons, and as a student meeting Hebrew through an AI learning companion.') +
+  p('Below are your log-in details, so you can view the platform from both the educator and the student perspective.') +
+  '</td></tr>' +
+
+  // the two logins
+  '<tr><td style="padding:4px 32px 6px">' +
+  card('🧑‍🏫', 'Your Teacher Portal', CONFIG.teacherPortal, t.email, 'Open the Teacher Portal') +
+  card('🎒', 'Your Student App', CONFIG.studentPortal, t.student, 'Open the Student App') +
+  '</td></tr>' +
+
+  // closing
+  '<tr><td style="padding:14px 32px 30px">' +
+  p('We recommend logging in to both before the online training so you\'re ready from the first minute. If anything doesn\'t work, just reply to this email and we\'ll sort it out.') +
+  p('We can\'t wait to start this journey with you.<br><bdi lang="he">בהצלחה</bdi>, and see you soon!') +
+  '<p style="margin:22px 0 0;' + font + 'font-size:16px;line-height:1.5;color:' + INK + '">Warm regards,<br><b>The iTeach Team</b></p>' +
+  '</td></tr>' +
+
+  // footer
+  '<tr><td style="padding:16px 32px;background:' + SOFT + ';border-top:1px solid ' + LINE + ';' + font + 'font-size:12px;line-height:1.5;color:' + MUTED + ';text-align:center">' +
+  'Your personal login details are in this email, so please keep it and don\'t forward it.<br>' +
+  'All links and help in one place: <a href="' + CONFIG.landingPage + '" style="color:' + BLUE + '">hebrew-help.iteach.co.il</a>' +
+  '</td></tr>' +
+
+  '</table></td></tr></table></body></html>';
 }
 
 function emailText_(t) {
-  return 'Shalom ' + t.first + ',\n\nWelcome to iTeach Hebrew. Your logins (same password for both):\n\n' +
-    'Teacher portal: ' + CONFIG.teacherPortal + '\n  Username: ' + t.email + '\n  Password: ' + t.pass + '\n\n' +
-    'Student app: ' + CONFIG.studentPortal + '\n  Username: ' + t.student + '\n  Password: ' + t.pass + '\n\n' +
-    'All links and help: ' + CONFIG.landingPage + '\nWhatsApp support group: ' + CONFIG.whatsappGroup +
-    '\n\n' + CONFIG.senderName;
+  return 'Dear ' + t.first + ',\n\n' +
+    'Welcome – ברוכים הבאים – to the JEDAI Online Training Sessions!\n\n' +
+    'We at iTeach are so glad to have you begin the online training with us. As per the invites you received, ' +
+    'we will begin training this week on December 2.\n\n' +
+    'Please open the iTeach Hebrew Teacher Hub and click to join the WhatsApp Support Group for the online training:\n' +
+    CONFIG.landingPage + '\n\n' +
+    'Our training group is made up of Hebrew educators from many different communities and schools around the world, ' +
+    'all connected through the JEDAI Project and by a shared love of the Hebrew language and its people. A language lives ' +
+    'only when it\'s spoken, taught and passed on, and the work you do every day is how Hebrew keeps living. ' +
+    'So thank you for being part of this.\n\n' +
+    'Over the nine training modules you\'ll get to know iTeach and the JEDAI tool from both sides of the classroom: ' +
+    'as a teacher building and guiding lessons, and as a student meeting Hebrew through an AI learning companion.\n\n' +
+    'Below are your log-in details, so you can view the platform from both the educator and the student perspective.\n\n' +
+    'YOUR TEACHER PORTAL\nLink: ' + CONFIG.teacherPortal + '\nUsername: ' + t.email + '\nPassword: ' + t.pass + '\n\n' +
+    'YOUR STUDENT APP\nLink: ' + CONFIG.studentPortal + '\nUsername: ' + t.student + '\nPassword: ' + t.pass + '\n\n' +
+    'We recommend logging in to both before the online training so you\'re ready from the first minute. ' +
+    'If anything doesn\'t work, just reply to this email and we\'ll sort it out.\n\n' +
+    'We can\'t wait to start this journey with you.\nבהצלחה, and see you soon!\n\nWarm regards,\nThe iTeach Team';
 }
 
-function sendOne_(to, t) {
-  MailApp.sendEmail({
+function logoBlob_() {
+  try { return UrlFetchApp.fetch(CONFIG.logoUrl).getBlob().setName('iteach-logo.png'); }
+  catch (e) { return null; }
+}
+
+function sendOne_(to, t, logo, withBcc) {
+  const msg = {
     to: to,
     subject: CONFIG.subject,
     name: CONFIG.senderName,
     body: emailText_(t),
-    htmlBody: emailHtml_(t)
-  });
+    htmlBody: emailHtml_(t, logo ? 'cid:logo' : CONFIG.logoUrl)
+  };
+  if (logo) msg.inlineImages = { logo: logo };
+  if (withBcc && CONFIG.bcc) msg.bcc = CONFIG.bcc;
+  MailApp.sendEmail(msg);
 }
 
-// Sends the first teacher's email to YOU, so you can see exactly what teachers get.
+/* ---------------------------------------------------------------- 3. menu: test, schedule, send */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('iTeach')
+    .addItem('Add the "Send in next batch" checkboxes', 'addSendColumn')
+    .addSeparator()
+    .addItem('1. Send a test email to me', 'sendTestEmailToMe')
+    .addItem('2. Schedule welcome emails (Israel time)…', 'scheduleWelcomeEmails')
+    .addItem('Show / cancel scheduled send', 'showSchedule')
+    .addSeparator()
+    .addItem('Send welcome emails now', 'sendWelcomeEmailsNow')
+    .addToUi();
+}
+
+function addSendColumn() {
+  const ui = SpreadsheetApp.getUi();
+  const data = readTeachers_();
+  if (data.hasSendCol) { ui.alert('The "' + SEND_COL + '" column is already there. Tick the people who should get the next email.'); return; }
+  const sh = data.sheet, col = sh.getLastColumn() + 1, last = sh.getLastRow();
+  sh.getRange(1, col).setValue(SEND_COL).setFontWeight('bold');
+  sh.getRange(2, col, last - 1, 1).insertCheckboxes();
+  sh.setColumnWidth(col, 150);
+  ui.alert('Added the "' + SEND_COL + '" column at the end of the sheet.\n\nTick the people who should get the next welcome email.');
+}
+
+// Sends the email of the first ticked person (or the first row) to YOU only. No BCC.
 function sendTestEmailToMe() {
   const me = Session.getActiveUser().getEmail();
-  const t = readTeachers_().rows.find(r => r.email);
-  sendOne_(me, t);
-  SpreadsheetApp.getUi().alert('Test email sent to ' + me + ' (using ' + t.first + "'s details).");
+  const data = readTeachers_();
+  const t = batch_(data).go[0] || data.rows.find(r => r.email);
+  sendOne_(me, t, logoBlob_(), false);
+  SpreadsheetApp.getUi().alert('Test email sent to ' + me + ' (using ' + t.first + ' ' + t.last + '\'s details). Nobody else got it.');
 }
 
-// Sends to every teacher who has an email and an empty "Email sent" cell. Safe to run again.
+// Sends to the ticked people who haven't had it yet. Used by the schedule and by "send now".
 function sendWelcomeEmails() {
   const data = readTeachers_();
-  let sent = 0, skipped = [];
-  data.rows.forEach(t => {
-    if (t.sent) return;
-    if (!t.email || !t.pass || !t.student) { skipped.push(t.first + ' ' + t.last); return; }
-    sendOne_(t.email, t);
+  if (!data.hasSendCol) throw new Error('No "' + SEND_COL + '" column: nothing sent.');
+  const b = batch_(data), logo = logoBlob_();
+  b.go.forEach(t => {
+    sendOne_(t.email, t, logo, true);
     data.sheet.getRange(t.row, data.sentCol).setValue(new Date());
-    sent++;
   });
   clearTriggers_();
-  return { sent: sent, skipped: skipped };
+  return { sent: b.go.length, skipped: b.incomplete };
+}
+
+function namesList_(b) {
+  return b.go.map(t => '• ' + t.first + ' ' + t.last + ' – ' + t.email).join('\n') +
+    (b.incomplete.length ? '\n\nTicked but missing an email or login, so NOT included:\n' + b.incomplete.join(', ') : '');
 }
 
 function sendWelcomeEmailsNow() {
   const ui = SpreadsheetApp.getUi();
-  if (ui.alert('Send the welcome email to all teachers now?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  const data = readTeachers_();
+  if (!data.hasSendCol) { ui.alert('First use iTeach → Add the "' + SEND_COL + '" checkboxes, and tick who should get it.'); return; }
+  const b = batch_(data);
+  if (!b.go.length) { ui.alert('Nobody is ticked (or everyone ticked already got it).'); return; }
+  if (ui.alert('Send the welcome email NOW to these ' + b.go.length + ' people?\n\n' + namesList_(b) +
+      (CONFIG.bcc ? '\n\nBCC on each: ' + CONFIG.bcc : ''), ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
   const r = sendWelcomeEmails();
-  ui.alert('Sent: ' + r.sent + (r.skipped.length ? '\nSkipped (missing email or login): ' + r.skipped.join(', ') : ''));
+  ui.alert('Sent: ' + r.sent);
 }
 
 function scheduleWelcomeEmails() {
   const ui = SpreadsheetApp.getUi();
-  const tz = Session.getScriptTimeZone();
+  const tz = CONFIG.timeZone;
+  const data = readTeachers_();
+  if (!data.hasSendCol) { ui.alert('First use iTeach → Add the "' + SEND_COL + '" checkboxes, and tick who should get it.'); return; }
+  const b = batch_(data);
+  if (!b.go.length) { ui.alert('Nobody is ticked (or everyone ticked already got it).'); return; }
+
   const res = ui.prompt('Schedule welcome emails',
-    'When should the emails go out?\nWrite it like: 2026-12-01 09:00   (time zone: ' + tz + ')',
+    'When should the emails go out? ISRAEL time.\nWrite it like: 2026-12-02 13:00',
     ui.ButtonSet.OK_CANCEL);
   if (res.getSelectedButton() !== ui.Button.OK) return;
   const m = res.getResponseText().trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})$/);
-  if (!m) { ui.alert('Please write the date like 2026-12-01 09:00'); return; }
+  if (!m) { ui.alert('Please write the date like 2026-12-02 13:00'); return; }
   const at = Utilities.parseDate(m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') + ' ' +
     m[4].padStart(2, '0') + ':' + m[5], tz, 'yyyy-MM-dd HH:mm');
   if (at.getTime() < Date.now() + 60 * 1000) { ui.alert('That time is in the past. Pick a later time.'); return; }
+  const when = Utilities.formatDate(at, tz, 'EEEE d MMMM yyyy, HH:mm') + ' Israel time';
+
+  if (ui.alert('Schedule the welcome email for ' + when + ' to these ' + b.go.length + ' people?\n\n' + namesList_(b) +
+      (CONFIG.bcc ? '\n\nBCC on each: ' + CONFIG.bcc : '') +
+      '\n\nThe list is checked again at send time: whoever is ticked then gets it.', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+
   clearTriggers_();
   ScriptApp.newTrigger('sendWelcomeEmails').timeBased().at(at).create();
-  PropertiesService.getScriptProperties().setProperty('scheduledFor',
-    Utilities.formatDate(at, tz, 'EEE d MMM yyyy, HH:mm') + ' (' + tz + ')');
-  ui.alert('Scheduled. Emails will go out on ' +
-    PropertiesService.getScriptProperties().getProperty('scheduledFor') +
-    '.\nGoogle may send them up to ~15 minutes after that time.');
+  PropertiesService.getScriptProperties().setProperty('scheduledFor', when);
+  ui.alert('Scheduled for ' + when + '.\nGoogle may send them up to ~15 minutes after that time.');
 }
 
 function showSchedule() {

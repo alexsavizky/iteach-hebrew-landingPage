@@ -30,7 +30,7 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
 - The system has **no "change password"** yet, so passwords are set by us and can't be changed by teachers.
 - Lookup: the page POSTs `{email, last}` to the Apps Script web app (`LOOKUP_URL` in `index.html`). The script matches the email exactly and the last name loosely (case, accents, hyphens; any part of a two-part last name), and locks an email for 15 min after 8 wrong tries. Empty `LOOKUP_URL` → page says the lookup isn't switched on yet.
 - Known risk, accepted for the seminar: someone who knows a colleague's email + last name can see their login. Before real student data goes in, the system needs a change-password feature.
-- Welcome emails: sent from the sheet's **iTeach** menu (test to me / schedule / send now), from Alex's account via MailApp. Setup: `tools/apps-script/SETUP.md`.
+- Welcome emails: sent from the sheet's **iTeach** menu, only to rows ticked in the "Send in next batch" column (groups start training on different days). Schedule is in Israel time. Text approved by the Pincus Fund (signature "The iTeach Team", iTeach logo inline). BCC list lives only in the sheet's copy of the script, not in this public repo. Setup: `tools/apps-script/SETUP.md`.
 - The old encrypted-in-page approach (make_credentials.py, `LOGINS`) was removed; it's in git history.
 
 ## Related
