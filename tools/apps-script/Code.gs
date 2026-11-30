@@ -283,13 +283,13 @@ function addSendColumn() {
   ui.alert('Added the "' + SEND_COL + '" column at the end of the sheet.\n\nTick the people who should get the next welcome email.');
 }
 
-// Sends the email of the first ticked person (or the first row) to YOU only. No BCC.
+// Sends a sample of the email to YOU only, with placeholders instead of anyone's real login. No BCC.
 function sendTestEmailToMe() {
   const me = Session.getActiveUser().getEmail();
-  const data = readTeachers_();
-  const t = batch_(data).go[0] || data.rows.find(r => r.email);
-  sendOne_(me, t, logoBlob_(), false);
-  SpreadsheetApp.getUi().alert('Test email sent to ' + me + ' (using ' + t.first + ' ' + t.last + '\'s details). Nobody else got it.');
+  const sample = { first: '[Teacher name]', last: '', email: '[teacher username]',
+                   student: '[student username]', pass: '[password]' };
+  sendOne_(me, sample, logoBlob_(), false);
+  SpreadsheetApp.getUi().alert('Test email sent to ' + me + ', with placeholders instead of real logins. Nobody else got it.');
 }
 
 // Sends to the ticked people who haven't had it yet. Used by the schedule and by "send now".

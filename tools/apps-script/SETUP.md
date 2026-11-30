@@ -24,7 +24,7 @@ The email goes only to the people **ticked** in the **Send in next batch** colum
 From the **iTeach** menu in the sheet:
 - **Add the "Send in next batch" checkboxes**: do this once. It adds the column at the end of the sheet.
 - Tick the people who should get the next email.
-- **1. Send a test email to me**: sends the first ticked person's email to *you* only, with no BCC, so you can check how it looks.
+- **1. Send a test email to me**: sends a sample to *you* only, with placeholders instead of anyone's real login, and no BCC.
 - **2. Schedule welcome emails (Israel time)…**: type a date and time like `2026-12-02 13:00`. It shows you exactly who will get it before you confirm. Google sends at that time, sometimes up to about 15 minutes later.
 - **Show / cancel scheduled send**: see or cancel what is scheduled.
 - **Send welcome emails now**: sends right away, after showing the list and asking you to confirm.
