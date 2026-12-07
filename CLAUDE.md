@@ -15,10 +15,11 @@ Onboarding page for ~30 Hebrew teachers worldwide at the **iTeach – Pincus onb
 
 ## What the page does
 1. Header with both logos, "ברוכים הבאים!" + "Welcome to iTeach Hebrew".
-2. Four link cards. Links are set in the `LINKS` object at the top of the `<script>` in `index.html`:
+2. Five link cards. Links are set in the `LINKS` object at the top of the `<script>` in `index.html`:
    - `teacher`: https://teacher.iteach.co.il/
    - `student`: https://app.iteach.co.il/
-   - `whatsapp`: https://chat.whatsapp.com/F5FZLGxpFirBGIkmxbw8tY (human support group)
+   - `whatsapp`: https://chat.whatsapp.com/F5FZLGxpFirBGIkmxbw8tY (support group for the online training)
+   - `whatsappIsrael`: https://chat.whatsapp.com/J0xFxofEEhhLmN54MCl9UE (group for the on-site Israel seminar)
    - `helpdesk`: https://notebook.google.com/notebook/f5286049-7962-40a2-b525-aea956b7cb8c/preview (NotebookLM AI help desk; needs a Google sign-in).
 3. **"Find your login details"**: a teacher enters their email + last name and sees their teacher-portal username, student-app username and password (with Show/Copy buttons). Offline demo: `demo@iteach.co.il` / `demo`.
 4. No footer (the WhatsApp-number placeholder was removed; support is the WhatsApp group card).

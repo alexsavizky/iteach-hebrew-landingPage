@@ -36,6 +36,7 @@ header img.pf{height:38px;width:auto}
 .hero p{margin:6px auto 0;max-width:56ch;color:var(--muted)}
 h2{margin:0 0 14px;font-size:22px;font-weight:800;text-wrap:balance}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cards > .card:last-child:nth-child(odd){grid-column:1 / -1}
 @media (max-width:620px){.cards{grid-template-columns:1fr}}
 .card{display:flex;gap:14px;align-items:flex-start;padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;text-decoration:none;color:inherit;transition:border-color .15s, box-shadow .15s}
 a.card:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(27,111,168,.12)}
@@ -104,7 +105,11 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     </a>
     <a class="card wa" data-link="whatsapp" href="">
       <span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg></span>
-      <span><h3>WhatsApp support group</h3><p>Real people from our team, ready to answer your questions.</p><span class="go">Join the group →</span></span>
+      <span><h3>WhatsApp support group – online training</h3><p>Real people from our team, ready to answer your questions.</p><span class="go">Join the group →</span></span>
+    </a>
+    <a class="card wa" data-link="whatsappIsrael" href="">
+      <span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg></span>
+      <span><h3>WhatsApp group – Israel seminar (on site)</h3><p>For teachers joining the seminar in Israel: updates and questions during the visit.</p><span class="go">Join the group →</span></span>
     </a>
     <a class="card ai" data-link="helpdesk" href="">
       <span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"></path></svg></span>
@@ -140,7 +145,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 const LINKS = {
   teacher:  "https://teacher.iteach.co.il/",   // teacher portal
   student:  "https://app.iteach.co.il/",       // student app
-  whatsapp: "https://chat.whatsapp.com/F5FZLGxpFirBGIkmxbw8tY",   // WhatsApp group invite
+  whatsapp: "https://chat.whatsapp.com/F5FZLGxpFirBGIkmxbw8tY",   // WhatsApp group – online training
+  whatsappIsrael: "https://chat.whatsapp.com/J0xFxofEEhhLmN54MCl9UE",   // WhatsApp group – Israel seminar (on site)
   helpdesk: "https://notebook.google.com/notebook/f5286049-7962-40a2-b525-aea956b7cb8c/preview"    // NotebookLM AI help desk
 };
 
